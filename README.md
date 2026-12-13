@@ -1,6 +1,15 @@
 # StagePass — Event Ticket Booking System
 
-A full-stack **Event Ticket Booking System** built as a modular monolith using **FastAPI**, **PostgreSQL**, **SQLAlchemy 2.x**, **Alembic**, and **React + TypeScript + Tailwind CSS**.
+A full-stack **Event Ticket Booking System** engineered as a modular monolith using **FastAPI**, **PostgreSQL**, **SQLAlchemy 2.x**, **Alembic**, and **React + TypeScript + Tailwind CSS**.
+
+### Engineering Highlights
+
+- **Zero-Oversell Atomic Inventory**: Ticket reservations use a single conditional `UPDATE ... WHERE available_seats >= :qty AND starts_at > :now AND status = 'published' RETURNING id, ticket_price` inside an explicit transaction — never an unsafe read-modify-write.
+- **Idempotency & Retry Safety**: `POST /api/events/{id}/book` supports `Idempotency-Key` headers backed by a unique `(user_id, operation, idempotency_key)` constraint and SHA-256 payload fingerprinting (`409 IDEMPOTENCY_CONFLICT` on mismatched reuse).
+- **Historical Price Snapshots & Safe Archival**: Bookings store `unit_price` and `total_price` at purchase time; later price edits or event archival (`DELETE /api/events/{id}` when bookings exist) preserve booking history.
+- **N+1 Query Prevention**: List and detail endpoints use `selectinload()` with `lazy="raise"` on ORM relationships and automated SQL statement-count regression tests.
+- **Security by Default**: Argon2id password hashing, JWT validation (`iss`, `aud`, `exp`), server-side RBAC (`admin` / `customer`), sliding-window auth rate limiting (`429`), request size limits (`413`), and horizontal/vertical IDOR test coverage.
+- **Admin Operations Console & Printable Receipts**: Live revenue/utilization KPIs, per-event booking inspector, inline seat top-ups, and printable/downloadable ticket receipts (`RCP-XXXXXXXX`).
 
 ---
 
@@ -79,13 +88,17 @@ npm install
 npm run dev
 ```
 
-## 8. Database Creation & Migration Commands
+## 8. Database Creation, Migrations & Demo Admin
 
 ```bash
 cd backend
 alembic upgrade head
 python -m app.db.seed
 ```
+
+Seeded demo admin credentials (overridable via `.env`):
+- **Email**: `admin@eventbooking.com`
+- **Password**: `AdminPass123!`
 
 ## 9. Test Commands
 
