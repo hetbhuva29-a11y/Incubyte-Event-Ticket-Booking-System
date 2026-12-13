@@ -41,6 +41,15 @@ class Settings(BaseSettings):
     max_request_body_bytes: int = 1_048_576  # 1 MiB
     idempotency_ttl_hours: int = 24
 
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
+    razorpay_currency: str = "INR"
+
+    @property
+    def razorpay_enabled(self) -> bool:
+        return bool(self.razorpay_key_id and self.razorpay_key_secret)
+
     @field_validator("cors_origins")
     @classmethod
     def validate_cors_origins(cls, v: str) -> str:

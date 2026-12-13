@@ -81,3 +81,24 @@ export interface ApiErrorEnvelope {
     details?: Record<string, unknown>;
   };
 }
+
+export interface PaymentConfigResponse {
+  razorpay_enabled: boolean;
+  key_id: string | null;
+  currency: string;
+}
+
+export interface CreateOrderResponse {
+  payment_id: string;
+  order_id: string;
+  amount_paise: number;
+  currency: string;
+  key_id: string;
+  event_name: string;
+}
+
+export interface RazorpayCheckoutSuccess {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}

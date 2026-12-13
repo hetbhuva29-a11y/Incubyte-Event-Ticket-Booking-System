@@ -9,15 +9,30 @@ import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../features/auth/AuthContext";
 import { ApiClientError, apiRequest } from "../lib/api-client";
 import { queryClient } from "../lib/query-client";
+import { loadRazorpayScript } from "../lib/razorpay";
 import { bookTicketsSchema, type BookTicketsFormValues } from "../schemas/forms";
-import type { BookingPublic, EventPublic } from "../types/api";
+import type {
+  BookingPublic,
+  CreateOrderResponse,
+  EventPublic,
+  PaymentConfigResponse,
+  RazorpayCheckoutSuccess,
+} from "../types/api";
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [confirmedBooking, setConfirmedBooking] = useState<BookingPublic | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  const { data: paymentConfig } = useQuery({
+    queryKey: ["payments", "config"],
+    queryFn: () => apiRequest<PaymentConfigResponse>("/api/payments/config"),
+    staleTime: 60_000,
+  });
 
   const {
     data: event,
@@ -53,6 +68,7 @@ export function EventDetailPage() {
       }),
     onSuccess: (booking) => {
       setConfirmedBooking(booking);
+      setPaymentError(null);
       idempotencyKeyRef.current = crypto.randomUUID();
       queryClient.invalidateQueries({ queryKey: ["event", eventId] });
       queryClient.invalidateQueries({ queryKey: ["events"] });
@@ -63,6 +79,76 @@ export function EventDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["event", eventId] });
     },
   });
+
+  const handleCheckout = async (values: BookTicketsFormValues) => {
+    setPaymentError(null);
+    const isPaidEvent = Number(event?.ticket_price ?? 0) > 0;
+
+    if (!paymentConfig?.razorpay_enabled || !isPaidEvent) {
+      bookMutation.mutate(values);
+      return;
+    }
+
+    setIsPaying(true);
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        setPaymentError("Unable to load Razorpay Checkout. Check your network connection.");
+        setIsPaying(false);
+        return;
+      }
+
+      const order = await apiRequest<CreateOrderResponse>("/api/payments/razorpay/order", {
+        method: "POST",
+        body: JSON.stringify({ event_id: eventId, quantity: values.quantity }),
+      });
+
+      const rzp = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount_paise,
+        currency: order.currency,
+        name: "StagePass",
+        description: `${order.event_name} (${values.quantity} ticket${values.quantity > 1 ? "s" : ""})`,
+        order_id: order.order_id,
+        prefill: {
+          name: user?.full_name,
+          email: user?.email,
+        },
+        theme: { color: "#09090b" },
+        handler: async (response: RazorpayCheckoutSuccess) => {
+          try {
+            const booking = await apiRequest<BookingPublic>("/api/payments/razorpay/verify", {
+              method: "POST",
+              body: JSON.stringify(response),
+            });
+            setConfirmedBooking(booking);
+            setShowReceipt(true);
+            queryClient.invalidateQueries({ queryKey: ["event", eventId] });
+            queryClient.invalidateQueries({ queryKey: ["events"] });
+            queryClient.invalidateQueries({ queryKey: ["bookings", "me"] });
+          } catch (err) {
+            setPaymentError(
+              err instanceof ApiClientError ? err.message : "Payment verification failed.",
+            );
+          } finally {
+            setIsPaying(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsPaying(false);
+            setPaymentError("Payment was cancelled before completion.");
+          },
+        },
+      });
+      rzp.open();
+    } catch (err) {
+      setIsPaying(false);
+      setPaymentError(
+        err instanceof ApiClientError ? err.message : "Failed to start payment checkout.",
+      );
+    }
+  };
 
   if (isLoading) {
     return (
@@ -92,11 +178,15 @@ export function EventDetailPage() {
   const estimatedTotal = (Number(event.ticket_price) * Number(quantity || 0)).toFixed(2);
 
   const apiError =
-    bookMutation.error instanceof ApiClientError
+    paymentError ??
+    (bookMutation.error instanceof ApiClientError
       ? bookMutation.error.message
       : bookMutation.error
         ? "Booking failed. Please try again."
-        : null;
+        : null);
+
+  const isBusy = bookMutation.isPending || isPaying;
+  const useRazorpay = Boolean(paymentConfig?.razorpay_enabled && Number(event.ticket_price) > 0);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -206,7 +296,7 @@ export function EventDetailPage() {
             </div>
           ) : (
             <form
-              onSubmit={handleSubmit((v) => bookMutation.mutate(v))}
+              onSubmit={handleSubmit(handleCheckout)}
               className="mt-6 space-y-4 border-t border-zinc-200 pt-5"
             >
               <div>
@@ -218,7 +308,7 @@ export function EventDetailPage() {
                   type="number"
                   min={1}
                   max={Math.max(1, event.available_seats)}
-                  disabled={bookingDisabled || bookMutation.isPending}
+                  disabled={bookingDisabled || isBusy}
                   {...register("quantity")}
                   className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100"
                 />
@@ -236,7 +326,7 @@ export function EventDetailPage() {
 
               <button
                 type="submit"
-                disabled={bookingDisabled || bookMutation.isPending}
+                disabled={bookingDisabled || isBusy}
                 className="w-full rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
               >
                 {isSoldOut
@@ -245,9 +335,11 @@ export function EventDetailPage() {
                     ? "Event Already Started"
                     : isNotPublished
                       ? "Unavailable"
-                      : bookMutation.isPending
-                        ? "Reserving..."
-                        : "Confirm Booking"}
+                      : isBusy
+                        ? "Processing..."
+                        : useRazorpay
+                          ? "Pay & Book Tickets"
+                          : "Confirm Booking"}
               </button>
 
               {apiError && (

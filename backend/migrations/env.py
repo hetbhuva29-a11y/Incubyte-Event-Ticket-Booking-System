@@ -11,6 +11,7 @@ from app.models import (  # noqa: F401
     category,
     event,
     idempotency,
+    payment,
     role,
     user,
     venue,
