@@ -12,7 +12,7 @@ from app.repositories.user_repository import UserRepository
 
 
 def run_seed() -> None:
-    admin_email = normalize_email(os.environ.get("SEED_ADMIN_EMAIL", "admin@eventbooking.local"))
+    admin_email = normalize_email(os.environ.get("SEED_ADMIN_EMAIL", "admin@eventbooking.com"))
     admin_password = os.environ.get("SEED_ADMIN_PASSWORD", "AdminPass123!")
 
     with SessionLocal() as session:

@@ -58,8 +58,12 @@ export async function apiRequest<T>(
   if (!response.ok) {
     const errPayload = data as ApiErrorEnvelope | null;
     const code = errPayload?.error?.code ?? "HTTP_ERROR";
-    const message = errPayload?.error?.message ?? `Request failed with status ${response.status}`;
+    let message = errPayload?.error?.message ?? `Request failed with status ${response.status}`;
     const details = errPayload?.error?.details ?? {};
+    const fieldErrors = details.errors as Array<{ msg?: string }> | undefined;
+    if (code === "VALIDATION_ERROR" && Array.isArray(fieldErrors) && fieldErrors[0]?.msg) {
+      message = fieldErrors[0].msg;
+    }
     throw new ApiClientError(response.status, code, message, details);
   }
 
