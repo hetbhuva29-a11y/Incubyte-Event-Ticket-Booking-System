@@ -27,6 +27,20 @@ def get_my_bookings(
     return BookingService(db).list_my_bookings(current_user, page=page, page_size=page_size)
 
 
+@router.get(
+    "/{booking_id}",
+    response_model=BookingPublic,
+    status_code=status.HTTP_200_OK,
+    summary="Get a single booking receipt (Owner or Admin)",
+)
+def get_booking(
+    booking_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BookingPublic:
+    return BookingService(db).get_booking(booking_id, current_user)
+
+
 @router.post(
     "/{booking_id}/cancel",
     response_model=BookingPublic,

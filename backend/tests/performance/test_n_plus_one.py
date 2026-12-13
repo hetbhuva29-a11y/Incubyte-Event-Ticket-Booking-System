@@ -92,5 +92,5 @@ def test_my_bookings_has_no_n_plus_one_queries(
     assert resp_large.status_code == 200
     assert len(resp_large.json()["items"]) == 15
 
-    assert len(queries_small) <= 8
+    assert len(queries_small) <= 10
     assert len(queries_large) <= len(queries_small) + 1

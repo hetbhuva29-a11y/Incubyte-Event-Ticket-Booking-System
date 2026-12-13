@@ -132,6 +132,22 @@ def get_event(
     return EventService(db).get_event(event_id, is_admin=is_admin)
 
 
+@router.get(
+    "/{event_id}/bookings",
+    response_model=PaginatedResponse[BookingPublic],
+    status_code=status.HTTP_200_OK,
+    summary="List bookings for a specific event (Admin only)",
+)
+def list_event_bookings(
+    event_id: uuid.UUID,
+    page: int = Query(default=1, ge=1, le=1000),
+    page_size: int = Query(default=50, ge=1, le=100),
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> PaginatedResponse[BookingPublic]:
+    return BookingService(db).list_event_bookings(event_id, page=page, page_size=page_size)
+
+
 @router.put(
     "/{event_id}",
     response_model=EventPublic,

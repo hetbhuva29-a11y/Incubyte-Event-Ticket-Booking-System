@@ -20,6 +20,7 @@ class BookingEventSummary(BaseModel):
 
 class BookingPublic(BaseModel):
     id: uuid.UUID
+    receipt_number: str
     user_id: uuid.UUID
     event_id: uuid.UUID
     quantity: int
@@ -28,4 +29,6 @@ class BookingPublic(BaseModel):
     status: str
     booked_at: datetime
     cancelled_at: datetime | None
+    customer_name: str | None = None
+    customer_email: str | None = None
     event: BookingEventSummary | None = None

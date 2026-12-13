@@ -3,20 +3,20 @@ interface StatusBadgeProps {
 }
 
 const STYLE_MAP: Record<string, string> = {
-  published: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  draft: "bg-amber-50 text-amber-700 ring-amber-600/20",
-  cancelled: "bg-rose-50 text-rose-700 ring-rose-600/20",
-  completed: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  sold_out: "bg-rose-50 text-rose-700 ring-rose-600/20",
+  published: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  confirmed: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  draft: "bg-amber-50 text-amber-800 border-amber-200",
+  cancelled: "bg-rose-50 text-rose-800 border-rose-200",
+  completed: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  sold_out: "bg-rose-50 text-rose-800 border-rose-200",
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const classes = STYLE_MAP[status] ?? "bg-slate-100 text-slate-700 ring-slate-500/20";
+  const classes = STYLE_MAP[status] ?? "bg-zinc-100 text-zinc-700 border-zinc-200";
   const label = status.replace("_", " ");
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${classes}`}
+      className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide ${classes}`}
     >
       {label}
     </span>

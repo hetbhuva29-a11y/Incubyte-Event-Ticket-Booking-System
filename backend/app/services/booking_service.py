@@ -43,8 +43,17 @@ def to_booking_public(booking: Booking) -> BookingPublic:
             starts_at=_normalize_utc(booking.event.starts_at),  # type: ignore[arg-type]
             status=booking.event.status,
         )
+    customer_name = None
+    customer_email = None
+    try:
+        if booking.user is not None:
+            customer_name = booking.user.full_name
+            customer_email = booking.user.email
+    except Exception:
+        pass
     return BookingPublic(
         id=booking.id,
+        receipt_number=f"RCP-{str(booking.id).split('-')[0].upper()}",
         user_id=booking.user_id,
         event_id=booking.event_id,
         quantity=booking.quantity,
@@ -53,6 +62,8 @@ def to_booking_public(booking: Booking) -> BookingPublic:
         status=booking.status,
         booked_at=_normalize_utc(booking.booked_at),  # type: ignore[arg-type]
         cancelled_at=_normalize_utc(booking.cancelled_at),
+        customer_name=customer_name,
+        customer_email=customer_email,
         event=event_summary,
     )
 
@@ -159,6 +170,33 @@ class BookingService:
         except Exception:
             self.session.rollback()
             raise
+
+    def get_booking(self, booking_id: uuid.UUID, user: User) -> BookingPublic:
+        booking = self.bookings.get_by_id_with_event(booking_id)
+        if booking is None:
+            raise NotFoundError(code="BOOKING_NOT_FOUND", message="Booking not found.")
+        is_admin = any(role.name == "admin" for role in user.roles)
+        if booking.user_id != user.id and not is_admin:
+            raise ForbiddenError(
+                code="FORBIDDEN",
+                message="You can only view your own bookings.",
+            )
+        return to_booking_public(booking)
+
+    def list_event_bookings(
+        self, event_id: uuid.UUID, page: int = 1, page_size: int = 50
+    ) -> PaginatedResponse[BookingPublic]:
+        if self.events.get_by_id(event_id) is None:
+            raise NotFoundError(code="EVENT_NOT_FOUND", message="Event not found.")
+        items, total = self.bookings.list_event_bookings(event_id, page=page, page_size=page_size)
+        total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 0
+        return PaginatedResponse[BookingPublic](
+            items=[to_booking_public(b) for b in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=total_pages,
+        )
 
     def list_my_bookings(
         self, user: User, page: int = 1, page_size: int = 20

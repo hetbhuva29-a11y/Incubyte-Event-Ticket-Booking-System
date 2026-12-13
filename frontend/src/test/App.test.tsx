@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BookingReceiptModal } from "../components/BookingReceiptModal";
 import { AuthProvider } from "../features/auth/AuthContext";
+import { AdminEventsPage } from "../pages/AdminEventsPage";
 import { EventDetailPage } from "../pages/EventDetailPage";
 import { EventsPage } from "../pages/EventsPage";
 import { LoginPage } from "../pages/LoginPage";
@@ -122,5 +124,45 @@ describe("StagePass Frontend", () => {
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
+  });
+
+  it("renders printable booking receipt modal with itemized total", () => {
+    renderWithProviders(
+      <BookingReceiptModal
+        booking={{
+          id: "b1111111-1111-1111-1111-111111111111",
+          receipt_number: "RCP-B1111111",
+          user_id: "u1",
+          event_id: "e1",
+          quantity: 2,
+          unit_price: "50.00",
+          total_price: "100.00",
+          status: "confirmed",
+          booked_at: new Date().toISOString(),
+          cancelled_at: null,
+          customer_name: "Alice Smith",
+          customer_email: "alice@example.com",
+          event: {
+            id: "e1",
+            event_code: "SYMPH-2026",
+            name: "Midnight Symphony",
+            venue: "Grand Hall",
+            category: "Music",
+            starts_at: new Date(Date.now() + 86400000).toISOString(),
+            status: "published",
+          },
+        }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText("RCP-B1111111")).toBeInTheDocument();
+    expect(screen.getByText("Midnight Symphony")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /print \/ save pdf/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /download \.txt/i })).toBeInTheDocument();
+  });
+
+  it("shows admin access prompt when visiting /admin unauthenticated", () => {
+    renderWithProviders(<AdminEventsPage />);
+    expect(screen.getByText(/admin panel access required/i)).toBeInTheDocument();
   });
 });

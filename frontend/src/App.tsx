@@ -11,29 +11,20 @@ import { LoginPage } from "./pages/LoginPage";
 import { MyBookingsPage } from "./pages/MyBookingsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
-function ProtectedRoute({
-  children,
-  requireAdmin = false,
-}: {
-  children: ReactNode;
-  requireAdmin?: boolean;
-}) {
-  const { isAuthenticated, isAdmin, isLoading } = useAuth();
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
-    return <div className="py-12 text-center text-sm text-slate-500">Loading session...</div>;
+    return <div className="py-12 text-center text-sm text-zinc-500">Loading session...</div>;
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
-  }
-  if (requireAdmin && !isAdmin) {
-    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 }
 
 export function AppRoutes() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <Routes>
@@ -49,14 +40,7 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute requireAdmin>
-                <AdminEventsPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/admin" element={<AdminEventsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

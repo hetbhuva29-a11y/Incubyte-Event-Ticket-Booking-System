@@ -44,7 +44,9 @@ def run_seed() -> None:
             {
                 "event_code": "PYCONF-2026",
                 "name": "Python & FastAPI Engineering Summit",
-                "description": "Full-day technical conference on backend architecture and Postgres.",
+                "description": (
+                    "Full-day technical conference on backend architecture and Postgres."
+                ),
                 "venue": "Metro Convention Center",
                 "category": "Conference",
                 "days_ahead": 14,

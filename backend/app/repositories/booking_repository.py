@@ -80,6 +80,7 @@ class BookingRepository:
         stmt = (
             select(Booking)
             .options(
+                selectinload(Booking.user),
                 selectinload(Booking.event).selectinload(Event.venue),
                 selectinload(Booking.event).selectinload(Event.category),
             )
@@ -96,10 +97,32 @@ class BookingRepository:
         stmt = (
             select(Booking)
             .options(
+                selectinload(Booking.user),
                 selectinload(Booking.event).selectinload(Event.venue),
                 selectinload(Booking.event).selectinload(Event.category),
             )
             .where(Booking.user_id == user_id)
+            .order_by(desc(Booking.booked_at), Booking.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        items = list(self.session.scalars(stmt).all())
+        return items, total
+
+    def list_event_bookings(
+        self, event_id: uuid.UUID, page: int = 1, page_size: int = 50
+    ) -> tuple[list[Booking], int]:
+        count_stmt = select(func.count(Booking.id)).where(Booking.event_id == event_id)
+        total = int(self.session.scalar(count_stmt) or 0)
+
+        stmt = (
+            select(Booking)
+            .options(
+                selectinload(Booking.user),
+                selectinload(Booking.event).selectinload(Event.venue),
+                selectinload(Booking.event).selectinload(Event.category),
+            )
+            .where(Booking.event_id == event_id)
             .order_by(desc(Booking.booked_at), Booking.id)
             .offset((page - 1) * page_size)
             .limit(page_size)

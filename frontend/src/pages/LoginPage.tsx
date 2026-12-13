@@ -27,7 +27,11 @@ export function LoginPage() {
       }),
     onSuccess: (data) => {
       loginWithAuthResponse(data);
-      navigate("/");
+      if (data.user.roles.includes("admin")) {
+        navigate("/admin");
+      } else {
+        navigate("/");
+      }
     },
   });
 
@@ -39,17 +43,18 @@ export function LoginPage() {
         : null;
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-slate-900">Sign in to StagePass</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Book tickets and manage your upcoming events.
+    <div className="mx-auto max-w-md py-10">
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-8">
+        <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">Account Access</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-950">Sign in to StagePass</h1>
+        <p className="mt-1 text-sm text-zinc-600">
+          Manage your bookings or access the Admin Panel.
         </p>
 
         {errorMessage && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
           >
             {errorMessage}
           </div>
@@ -57,7 +62,7 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="login-email" className="block text-sm font-medium text-zinc-800">
               Email address
             </label>
             <input
@@ -65,7 +70,7 @@ export function LoginPage() {
               type="email"
               autoComplete="email"
               {...register("email")}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
             />
             {errors.email && (
               <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>
@@ -73,7 +78,7 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="login-password" className="block text-sm font-medium text-zinc-800">
               Password
             </label>
             <input
@@ -81,7 +86,7 @@ export function LoginPage() {
               type="password"
               autoComplete="current-password"
               {...register("password")}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-rose-600">{errors.password.message}</p>
@@ -91,15 +96,15 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {mutation.isPending ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-zinc-600">
           Don&apos;t have an account?{" "}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+          <Link to="/register" className="font-semibold text-zinc-950 underline underline-offset-4">
             Create one
           </Link>
         </p>

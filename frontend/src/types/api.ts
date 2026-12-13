@@ -41,6 +41,7 @@ export interface BookingEventSummary {
 
 export interface BookingPublic {
   id: string;
+  receipt_number: string;
   user_id: string;
   event_id: string;
   quantity: number;
@@ -49,7 +50,20 @@ export interface BookingPublic {
   status: "confirmed" | "cancelled";
   booked_at: string;
   cancelled_at: string | null;
+  customer_name?: string | null;
+  customer_email?: string | null;
   event: BookingEventSummary | null;
+}
+
+export interface AdminOverviewResponse {
+  total_events: number;
+  published_events: number;
+  total_capacity: number;
+  total_available_seats: number;
+  total_confirmed_bookings: number;
+  total_tickets_sold: number;
+  total_revenue: string;
+  recent_bookings: BookingPublic[];
 }
 
 export interface PaginatedResponse<T> {
